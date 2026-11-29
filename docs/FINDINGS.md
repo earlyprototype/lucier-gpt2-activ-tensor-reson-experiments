@@ -846,6 +846,24 @@ head suppresses in contexts not sampled here. Record: `suppression_report.md`.
     Whether the other 33 period-2 prompts share the flip axis, the flip head
     (L11.H8), the eigenvalue, and the anomalous-token alignment is untested
     (prompt library restored, issue #24; run queued).
+    *Cross-repository update (`earlyprototype/fold`, Stage B1 in
+    [`03_MECHINIPHYLUM/_MORPHO/ATR_BRIDGE_REPORT.md`](https://github.com/earlyprototype/fold/blob/main/03_MECHINIPHYLUM/_MORPHO/ATR_BRIDGE_REPORT.md)):*
+    in a 13-prompt undamaged panel run for 200 passes per prompt, it is
+    established that 5 of 5 tested `Divine` prompts (the audited `SYNTACTIC`
+    prompt plus four previously unaudited library prompts drawn across four
+    fresh registers: `A17_marx` in complex, `C07_cat_mat` in simple, `F01_anger`
+    in vulgarity, and `G13_buffalo` in wild) settle onto exact period-2 orbits,
+    returning to the same mean residual direction every two passes at a lag-2
+    cosine agreement of 0.9999985 to 0.9999999 on a -1 to 1 scale where 1 means
+    identical direction and random vectors in 768 numbers score near 0.00, while
+    consecutive passes sit at lag-1 cosine 0.672 to 0.720, and all 8 non-`Divine`
+    prompts in the panel settle onto exact fixed points at lag-1 cosine 0.9999999
+    to 1.0000000. Period-2 orbit exactness remains untested for the remaining 29
+    of the 34 `Divine` prompts in the 125-prompt library, and whether the 33
+    non-`SYNTACTIC` `Divine` prompts share the single flip-axis direction, the
+    layer 11 head 8 inversion mechanism (one of the model's 144 attention heads),
+    the on-shell contraction multiplier, and the under-trained token alignment
+    from findings F13 to F17 also remains untested.
 15. **Frame mixing in the committed flip axis.** `06_bell_anatomy.py` built its
     flip axis by subtracting shell-frame `B` from raw-frame `A`, so the committed
     axis is about 83% radial (pivot-aligned). The physical on-shell axis `d_sym`
@@ -1069,8 +1087,16 @@ head suppresses in contexts not sampled here. Record: `suppression_report.md`.
     numbers were wrong.
 
     Stated limit: this cosine is computed on the mean vector across
-    positions, one summary arrow per pass. Run 21 has since decomposed it
-    across the 144 heads and 12 MLP blocks; see the head-turn attribution.
+    positions, one summary vector per pass. The turn-attribution run (issue
+    #119, `experiments/head_turn/`) has since decomposed that per-pass motion
+    into exact direct shares across the model's 144 attention heads, 12
+    feed-forward blocks, and attention-bias vectors, establishing across five
+    injection scales and ten prompts that layer 11 head 8 carries the largest
+    signed share of the early directional turn at every tested level (48.9% to
+    100.3% of the net turn, where signed shares sum to 100% and exceed 100%
+    against cancelling components), while the top-five component ranking does
+    not change across the lower band edge between 40 times and 56 times natural
+    entry strength (5 of 5 shared in the same order).
 
     **The split inside the band is content-borne (shared-pin control).**
     Pinning all 125 prompts to one identical value (1393.70, the median
@@ -1082,8 +1108,32 @@ head suppresses in contexts not sampled here. Record: `suppression_report.md`.
 
     Every basin-identity claim's qualifier tightens from "at the
     registered injection scale" to "within the measured band, roughly 50×
-    to 300× natural entry scale". Open: the per-head decomposition of the
-    turn, and the measured depth of the basins (#17, never run). A
+    to 300× natural entry scale". Follow-up measurements completed on
+    `experiments/head_turn/` (issue #119, described above) and
+    `experiments/basin_depth/` (issue #17, `01_escape_ladder.py`): across 18
+    rotation ladders and 17 zero-perturbation controls (480 rungs from 1 to 90
+    degrees on the fixed-norm sphere, scored by settled-state cosine agreement
+    rather than decoded token, which disagreed on 65 of 480 rungs, or 14%), it
+    is established for the 10 states whose unperturbed return cosine exceeds
+    0.999 on a -1 to 1 scale that the basins are deep along random directions
+    (median escape angle 90 degrees, where a 90-degree rotation in 7,680 numbers
+    leaves zero cosine overlap with the starting state, and 6 of 40 random
+    probes never escaped up to 90 degrees) and shallower along two previously
+    identified directions, the period-2 flip axis from finding F14 and the
+    under-trained token cluster direction from finding F13 (combined median 16
+    degrees against 90 degrees for random directions). Near the upper band edge
+    at 256 times natural entry strength, 6 of 6 states return unperturbed below
+    0.999 (down to 0.7619), establishing that consecutive-pass similarity stops
+    certifying convergence as the rescaled map approaches the identity. A
+    successor protocol for the local Jacobian spectrum (the matrix of linearised
+    sensitivities around each settled state) is registered before execution in
+    `experiments/basin_depth/03_spectrum.py` and
+    `experiments/basin_depth/SPECTRUM_PROTOCOL.md`, correcting the on-shell
+    derivative to three terms and reproducing the committed -0.863580 flip-axis
+    contraction multiplier to six decimal places while documenting that the -4.3
+    figure in finding F14 is a Rayleigh quotient at an unfixed midpoint rather
+    than an eigenvalue of a fixed point; the full spectrum sweep remains not yet
+    run, and which quantity governs either band edge remains open. A
     methodological note the sweep earned twice: of three soft boundaries
     tested at both widths, two moved materially between 25 and 125 prompts
     (256× from 44 to 67 percent, 48× from 56 to 31 percent), so
