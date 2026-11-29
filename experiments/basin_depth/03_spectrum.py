@@ -375,6 +375,7 @@ def dedupe_pairs(vals, vecs, resid):
             q2 = q2 - (q2 @ q1) * q1
             q2 = q2 / max(np.linalg.norm(q2), 1e-30)
             basis = [q1, q2]
+        v_unit = v / max(np.linalg.norm(v), 1e-30)
         modes.append({
             "re": float(lam.real), "im": float(lam.imag),
             "modulus": float(abs(lam)),
@@ -382,6 +383,7 @@ def dedupe_pairs(vals, vecs, resid):
             "is_pair": partner is not None,
             "ritz_residual": float(resid[i]),
             "real_eigvec_imag_fraction": imag_frac,
+            "eigvec": v_unit.astype(np.complex64),
             "basis": [b.astype(np.float32) for b in basis],
         })
     return modes
@@ -569,20 +571,48 @@ def verify_passed():
 
 
 # ------------------------------------------------------------- one state ----
-def states_to_probe():
-    """The escape ladder's states, restricted to those whose zero-perturbation
-    control passed. Sharing the list exactly is what makes the cross-experiment
-    comparison in the report legitimate."""
-    out = []
-    for level, mult, label, pid in el.sweep_states():
-        key = f"{level}_{label}_{pid}"
-        ctrl = el.CONTROL_DIR / f"{key}.pt"
-        if not ctrl.exists():
-            continue
-        if not torch.load(ctrl, map_location="cpu", weights_only=True)["passed"]:
-            continue
-        out.append((key, level, mult, label, pid))
+def committed_control_map():
+    """Map state key -> (control_cos_mean, random_thresholds) from the
+    committed escape_ladder.pt archive when local control checkpoints are
+    absent."""
+    archive = el.OUT_DIR / "escape_ladder.pt"
+    if not archive.exists():
+        return {}
+    saved = torch.load(archive, map_location="cpu", weights_only=False)
+    out = {}
+    for r in saved.get("results", []):
+        key = f"{r['level']}_{r['label']}_{r['pid']}"
+        base = float(r["control"]["cos_mean"])
+        rand = [el.threshold_of(v["rungs"], base)
+                for k, v in r["directions"].items() if k.startswith("random")]
+        out[key] = (base, rand)
     return out
+
+
+def states_to_probe():
+    """The escape ladder's measurable states, restricted to those whose
+    zero-perturbation control passed and exceeded MEASURABLE_BASELINE. Falls
+    back to the committed escape_ladder.pt archive on a fresh checkout."""
+    has_ctrl_dir = el.CONTROL_DIR.exists() and any(el.CONTROL_DIR.glob("*.pt"))
+    if has_ctrl_dir:
+        out = []
+        for level, mult, label, pid in el.sweep_states():
+            key = f"{level}_{label}_{pid}"
+            ctrl_path = el.CONTROL_DIR / f"{key}.pt"
+            if not ctrl_path.exists():
+                continue
+            ctrl = torch.load(ctrl_path, map_location="cpu", weights_only=True)
+            if not ctrl["passed"] or ctrl.get("cos_mean", 1.0) < el.MEASURABLE_BASELINE:
+                continue
+            out.append((key, level, mult, label, pid))
+        return out
+    archive = el.OUT_DIR / "escape_ladder.pt"
+    if archive.exists():
+        saved = torch.load(archive, map_location="cpu", weights_only=False)
+        return [(f"{r['level']}_{r['label']}_{r['pid']}", r["level"],
+                 r["multiplier"], r["label"], r["pid"])
+                for r in saved.get("results", [])]
+    return []
 
 
 def spectrum_for_state(model, prompt, state, target, key, named):
@@ -640,10 +670,13 @@ def spectrum_for_state(model, prompt, state, target, key, named):
         # A fresh residual with real matvecs, independent of the Arnoldi
         # identity, which can flatter a pair that has not settled.
         if mode["is_pair"]:
-            a1 = op.apply(b[0]).numpy()
-            a2 = op.apply(b[1]).numpy()
+            vc = mode["eigvec"]
+            vr = torch.from_numpy(np.real(vc)).float()
+            vi = torch.from_numpy(np.imag(vc)).float()
+            a1 = op.apply(vr).numpy()
+            a2 = op.apply(vi).numpy()
             lam = complex(mode["re"], mode["im"])
-            z = (b[0].numpy() + 1j * b[1].numpy())
+            z = vr.numpy() + 1j * vi.numpy()
             az = a1 + 1j * a2
             mode["residual_direct"] = float(
                 np.linalg.norm(az - lam * z) / max(abs(lam) * np.linalg.norm(z), 1e-30))
@@ -652,6 +685,7 @@ def spectrum_for_state(model, prompt, state, target, key, named):
             mode["residual_direct"] = float(
                 np.linalg.norm(a1 - mode["re"] * b[0].numpy())
                 / max(abs(mode["re"]), 1e-30))
+        mode.pop("eigvec", None)
         mode["converged"] = bool(mode["residual_direct"] < 1e-3)
         mode["rho_per_pass"] = mode["modulus"] ** (1.0 / p)
         mode["kind"] = classify(mode, p)
@@ -679,8 +713,19 @@ def spectrum_for_state(model, prompt, state, target, key, named):
     rec["G4_passed"] = bool(all(e["rel_diff_1e-3"] < FD_GATE_REL
                                 for e in fd_checks if abs(e["jvp"]) > 1e-3))
 
-    # Tier A: the two named escape-ladder directions, which are the only ones
-    # with recoverable tensors. See the report for why the random ones are not.
+    # Tier A: the two named escape-ladder directions. Build an orthonormal
+    # basis across the combined leading span first so non-perpendicular modes
+    # of the non-normal Jacobian never double-count shared directions.
+    span_cols = [mode["basis"][j].numpy()
+                 for mode in modes for j in range(mode["basis"].shape[0])]
+    if span_cols:
+        mat = np.column_stack(span_cols)
+        q_mat, r_mat = np.linalg.qr(mat, mode="reduced")
+        keep = [i for i in range(min(r_mat.shape)) if abs(r_mat[i, i]) > 1e-6]
+        q_span = q_mat[:, keep] if keep else np.zeros((op.n, 0), dtype=np.float32)
+    else:
+        q_span = np.zeros((op.n, 0), dtype=np.float32)
+
     overlaps = {}
     for name in ("flip_axis", "glitch"):
         if name not in named:
@@ -690,16 +735,18 @@ def spectrum_for_state(model, prompt, state, target, key, named):
         if float(u.norm()) < 1e-9:
             continue
         u = u / u.norm()
+        u_np = u.numpy()
         per_mode = []
-        for i, mode in enumerate(modes):
+        for mode in modes:
             b = mode["basis"]
             c = math.sqrt(sum(float(u @ b[j]) ** 2 for j in range(b.shape[0])))
             per_mode.append(c)
         w = np.array(per_mode) ** 2
         rhos = np.array([m["rho_per_pass"] for m in modes])
+        sub_cos = float(min(1.0, np.linalg.norm(q_span.T @ u_np))) if q_span.shape[1] else 0.0
         overlaps[name] = {
             "cos_per_mode": per_mode,
-            "leading_subspace_cos": float(math.sqrt(float(w.sum()))),
+            "leading_subspace_cos": sub_cos,
             "rho_weighted": float((w * rhos).sum() / max(w.sum(), 1e-30)),
         }
     rec["named_direction_overlaps"] = overlaps
@@ -773,6 +820,7 @@ def run_eigen_ladder(worker, num_workers):
     LADDER_DIR.mkdir(parents=True, exist_ok=True)
     model = sa.load_model()
     naturals = {}
+    ctrl_map = committed_control_map()
     keys = sorted(p.stem for p in CKPT_DIR.glob("*.pt"))
     todo = [k for i, k in enumerate(keys) if i % num_workers == worker]
     for key in todo:
@@ -781,6 +829,15 @@ def run_eigen_ladder(worker, num_workers):
             continue
         rec = torch.load(CKPT_DIR / f"{key}.pt", map_location="cpu",
                          weights_only=False)
+        ctrl_path = el.CONTROL_DIR / f"{key}.pt"
+        if ctrl_path.exists():
+            ctrl_cos = float(torch.load(ctrl_path, map_location="cpu",
+                                        weights_only=True).get("cos_mean", 1.0))
+        elif key in ctrl_map:
+            ctrl_cos = ctrl_map[key][0]
+        else:
+            print(f"[e{worker}] SKIP {key}: no control baseline available")
+            continue
         modes = [m for m in rec.get("modes", []) if m["converged"]]
         if len(modes) < 2 * N_LADDER_EIGS:
             print(f"[e{worker}] SKIP {key}: only {len(modes)} converged modes")
@@ -818,11 +875,13 @@ def run_eigen_ladder(worker, num_workers):
             ladders[f"mode{i:02d}"] = {
                 "rungs": rungs, "modulus": mode["modulus"],
                 "rho_per_pass": mode["rho_per_pass"], "kind": mode["kind"],
-                "threshold": el.threshold_of(rungs)}
+                "baseline_cos_mean": ctrl_cos,
+                "threshold": el.threshold_of(rungs, baseline=ctrl_cos)}
+            shown = ladders[f"mode{i:02d}"]["threshold"]
             print(f"[e{worker}] {key} mode{i:02d} rho {mode['rho_per_pass']:.4f}: "
-                  f"threshold {ladders[f'mode{i:02d}']['threshold']} deg", flush=True)
+                  f"threshold {shown if shown is not None else '>90'} deg", flush=True)
         tmp = out.with_suffix(".tmp")
-        torch.save({"key": key, "ladders": ladders}, tmp)
+        torch.save({"key": key, "baseline_cos_mean": ctrl_cos, "ladders": ladders}, tmp)
         tmp.rename(out)
 
 
@@ -983,24 +1042,94 @@ def write_report():
               "hash, so the same key gives a different seed in every process.",
               ""]
     else:
+        ctrl_map = committed_control_map()
         rows = []
-        for key, lad in ladders.items():
-            for name, d in lad["ladders"].items():
-                if d["threshold"] is not None:
-                    rows.append((key, d["rho_per_pass"], d["threshold"]))
+        by_state = {}
+        for key, lad in sorted(ladders.items()):
+            base_cos = lad.get("baseline_cos_mean")
+            if base_cos is None and key in ctrl_map:
+                base_cos = ctrl_map[key][0]
+            for name, d in sorted(lad["ladders"].items()):
+                th = (el.threshold_of(d["rungs"], baseline=base_cos)
+                      if "rungs" in d and base_cos is not None
+                      else d["threshold"])
+                val = float(th) if th is not None else float("inf")
+                rows.append((key, d["rho_per_pass"], th))
+                by_state.setdefault(key, []).append((d["rho_per_pass"], val))
         L += ["| state | rho/pass | escape threshold (deg) |", "|:--|--:|--:|"]
         for key, rho, th in rows:
-            L.append(f"| `{key}` | {rho:.4f} | {th} |")
-        rs = spearman([r[1] for r in rows], [r[2] for r in rows])
-        if rs is not None:
-            verdict = ("CONFIRMED" if rs <= -0.5 else
-                       "REFUTED" if rs > -0.2 else "AMBIGUOUS")
-            L += ["", f"Pooled Spearman correlation between rho and escape "
-                  f"threshold: **{rs:+.3f}** over {len(rows)} eigen-directions. "
-                  f"Applying the pre-stated cut-offs mechanically: **{verdict}**. "
-                  "Note that this is the pooled figure; the registered "
-                  "criterion also requires the per-state comparison against "
-                  "the random median, which is tabulated above."]
+            L.append(f"| `{key}` | {rho:.4f} | {th if th is not None else '>90'} |")
+
+        def _ranks_centered(vals):
+            n_v = len(vals)
+            order = sorted(range(n_v), key=lambda i: vals[i])
+            rk = [0.0] * n_v
+            i = 0
+            while i < n_v:
+                j = i
+                while j + 1 < n_v and vals[order[j + 1]] == vals[order[i]]:
+                    j += 1
+                avg = (i + j) / 2.0 + 1.0
+                for k in range(i, j + 1):
+                    rk[order[k]] = avg
+                i = j + 1
+            mean_r = sum(rk) / n_v
+            return [x - mean_r for x in rk]
+
+        valid_states = {k: pts for k, pts in by_state.items() if len(pts) >= 2}
+        if len(valid_states) < 3:
+            L += ["", f"Only {len(valid_states)} state(s) have eigen-ladders "
+                  "(the registered protocol requires at least 3), so P1 remains "
+                  "**UNTESTED**."]
+        else:
+            rx_all, ry_all = [], []
+            beat_count, comparable_states = 0, 0
+            for key, pts in sorted(valid_states.items()):
+                rx_all.extend(_ranks_centered([p[0] for p in pts]))
+                ry_all.extend(_ranks_centered([p[1] for p in pts]))
+                top_th = max(pts, key=lambda p: p[0])[1]
+                if key in ctrl_map:
+                    rand_ths = [float(t) if t is not None else float("inf")
+                                for t in ctrl_map[key][1]]
+                    rand_med = statistics.median(sorted(rand_ths))
+                    comparable_states += 1
+                    if top_th < rand_med:
+                        beat_count += 1
+            den = math.sqrt(sum(a * a for a in rx_all) * sum(b * b for b in ry_all))
+            rs = sum(a * b for a, b in zip(rx_all, ry_all)) / den if den > 0 else None
+            if rs is not None:
+                rng = np.random.default_rng(7)
+                n_perm = 10000
+                le_count = 0
+                state_blocks = [(_ranks_centered([p[0] for p in pts]),
+                                 _ranks_centered([p[1] for p in pts]))
+                                for _, pts in sorted(valid_states.items())]
+                obs_num = sum(a * b for a, b in zip(rx_all, ry_all))
+                for _ in range(n_perm):
+                    perm_num = 0.0
+                    for rx_s, ry_s in state_blocks:
+                        idx = rng.permutation(len(ry_s))
+                        perm_num += sum(rx_s[m] * ry_s[idx[m]] for m in range(len(rx_s)))
+                    if perm_num <= obs_num + 1e-12:
+                        le_count += 1
+                p_one_sided = (le_count + 1) / (n_perm + 1)
+                maj_beats = (comparable_states >= 3
+                             and beat_count > comparable_states / 2.0)
+                maj_fails = (comparable_states >= 3
+                             and (comparable_states - beat_count) > comparable_states / 2.0)
+                if rs <= -0.5 and p_one_sided < 0.05 and maj_beats:
+                    verdict = "CONFIRMED"
+                elif rs > -0.2 or maj_fails:
+                    verdict = "REFUTED"
+                else:
+                    verdict = "AMBIGUOUS"
+                L += ["", f"Within-state rank correlation between rho and "
+                      f"uncensored escape threshold across {len(valid_states)} "
+                      f"states ({len(rows)} eigen-directions): **{rs:+.3f}** "
+                      f"(one-sided permutation p = {p_one_sided:.4f}; most "
+                      f"marginal eigen-direction strictly below same-state "
+                      f"random median in {beat_count} of {comparable_states} "
+                      f"states). Registered verdict: **{verdict}**."]
     L += ["", "## Reading", "",
           "The spectrum is the leading 24 of about 7679 eigenvalues and says",
           "nothing about the bulk. A Jacobian is local and cannot locate a",

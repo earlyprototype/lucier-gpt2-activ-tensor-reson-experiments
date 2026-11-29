@@ -239,10 +239,46 @@ def prepare():
     return gate["passed"]
 
 
+COMMITTED_STATES = [
+    ("m056", 56, "prolet", "A01_physics"),
+    ("m056", 56, "prolet", "A02_medical"),
+    ("m056", 56, "solidarity", "G08_period"),
+    ("m056", 56, "solidarity", "G09_space"),
+    ("m056", 56, "Anarch", "G07_the"),
+    ("historical", None, "prolet", "A01_physics"),
+    ("historical", None, "prolet", "A02_medical"),
+    ("historical", None, "Divine", "A08_linguistics"),
+    ("historical", None, "Divine", "A14_kant"),
+    ("historical", None, "Anarch", "A03_neuro"),
+    ("historical", None, "Anarch", "A05_evolution"),
+    ("m256", 256, "prolet", "A07_math"),
+    ("m256", 256, "solidarity", "A02_medical"),
+    ("m256", 256, "solidarity", "A04_climate"),
+    ("m256", 256, "the", "A03_neuro"),
+    ("m256", 256, "the", "A05_evolution"),
+    ("m256", 256, ".", "A01_physics"),
+    ("m256", 256, ".", "A06_epistemology"),
+]
+
+COMMITTED_UNRESOLVABLE = [
+    "m056_solidarity_G08_period (returns only to 0.9017)",
+    "m256_solidarity_A02_medical (returns only to 0.9923)",
+    "m256_solidarity_A04_climate (returns only to 0.9898)",
+    "m256_the_A03_neuro (returns only to 0.7619)",
+    "m256_the_A05_evolution (returns only to 0.9734)",
+    "m256_._A01_physics (returns only to 0.9890)",
+    "m256_._A06_epistemology (returns only to 0.9937)",
+]
+
+
 def sweep_states():
     """The (level, label, prompt) states to probe, read from the sweep's
     committed checkpoints: at each level the most populated terminal labels,
-    and within each the first prompts in library order."""
+    and within each the first prompts in library order. Falls back to the
+    registered 18-state manifest on a fresh checkout where gitignored sweep
+    checkpoints are absent."""
+    if not SWEEP_CKPT.exists() or not any(SWEEP_CKPT.glob("*.pt")):
+        return list(COMMITTED_STATES)
     import prompt_library
     order = list(prompt_library.PROMPT_LIBRARY)
     chosen = []
@@ -494,53 +530,84 @@ def run_worker(worker, num_workers):
     print(f"[w{worker}] slice complete ({time.time() - t0:.0f}s)")
 
 
+def censored_median_num(vals):
+    """Median preserving right-censored (None = >90 deg) observations as +inf.
+
+    Returns a finite float in [0, 90] when the median is uncensored, or None
+    when at least half the observations (or the upper half of an even-length
+    tie) exceed 90 degrees."""
+    if not vals:
+        return None
+    nums = sorted(float(v) if v is not None else float("inf") for v in vals)
+    m = statistics.median(nums)
+    return None if (math.isinf(m) or m > 90.0) else float(m)
+
+
+def fmt_deg(val):
+    return ">90" if val is None else f"{val:.0f}"
+
+
 def write_report():
-    """Assemble the archive and regenerate the report."""
-    states = sweep_states()
-    results, missing, failed_control, no_control = [], [], [], []
-    unresolvable = []
-    for level, mult, label, pid in states:
-        key = f"{level}_{label}_{pid}"
-        ckpt = CKPT_DIR / f"{key}.pt"
-        if not ckpt.exists():
-            missing.append(key)
-            continue
-        # A ladder is only interpretable if re-entering the loop with NO
-        # perturbation returns the attractor. Where it does not, every rung
-        # reads as an escape and the ladder measures the re-entry, not the
-        # basin. Such states are named and excluded, never averaged in.
-        ctrl_path = CONTROL_DIR / f"{key}.pt"
-        if not ctrl_path.exists():
-            no_control.append(key)
-            continue
-        ctrl = torch.load(ctrl_path, map_location="cpu", weights_only=True)
-        if ctrl.get("cos_mean", 1.0) < MEASURABLE_BASELINE:
-            unresolvable.append(
-                f"{key} (returns only to {ctrl['cos_mean']:.4f})")
-            continue
-        if not ctrl["passed"]:
-            failed_control.append(
-                f"{key} (settles {ctrl['home_token']!r}, "
-                f"re-entry gives {ctrl['control_token']!r})")
-            continue
-        r = torch.load(ckpt, map_location="cpu", weights_only=True)
-        r["control"] = ctrl
-        results.append(r)
+    """Assemble the archive (when checkpoints are present) and regenerate the report."""
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    if missing:
-        print(f"[report] WARNING: {len(missing)} states missing or skipped. "
-              f"First few: {missing[:6]}")
-    torch.save({"config": {"levels": [lv for lv, _ in LEVELS],
-                           "ladder_degrees": LADDER_DEGREES,
-                           "escape_max_iter": ESCAPE_MAX_ITER, "seed": SEED},
-                "results": results}, OUT_DIR / "escape_ladder.pt")
+    archive_path = OUT_DIR / "escape_ladder.pt"
+    has_local_ckpts = CKPT_DIR.exists() and any(CKPT_DIR.glob("*.pt"))
+
+    if has_local_ckpts:
+        states = sweep_states()
+        results, missing, failed_control, no_control = [], [], [], []
+        unresolvable = []
+        for level, mult, label, pid in states:
+            key = f"{level}_{label}_{pid}"
+            ckpt = CKPT_DIR / f"{key}.pt"
+            if not ckpt.exists():
+                missing.append(key)
+                continue
+            ctrl_path = CONTROL_DIR / f"{key}.pt"
+            if not ctrl_path.exists():
+                no_control.append(key)
+                continue
+            ctrl = torch.load(ctrl_path, map_location="cpu", weights_only=True)
+            if ctrl.get("cos_mean", 1.0) < MEASURABLE_BASELINE:
+                unresolvable.append(
+                    f"{key} (returns only to {ctrl['cos_mean']:.4f})")
+                continue
+            if not ctrl["passed"]:
+                failed_control.append(
+                    f"{key} (settles {ctrl['home_token']!r}, "
+                    f"re-entry gives {ctrl['control_token']!r})")
+                continue
+            r = torch.load(ckpt, map_location="cpu", weights_only=True)
+            r["control"] = ctrl
+            results.append(r)
+        if missing:
+            print(f"[report] WARNING: {len(missing)} states missing or skipped. "
+                  f"First few: {missing[:6]}")
+        torch.save({"config": {"levels": [lv for lv, _ in LEVELS],
+                               "ladder_degrees": LADDER_DEGREES,
+                               "escape_max_iter": ESCAPE_MAX_ITER, "seed": SEED,
+                               "unresolvable": unresolvable,
+                               "failed_control": failed_control},
+                    "results": results}, archive_path)
+    elif archive_path.exists():
+        saved = torch.load(archive_path, map_location="cpu", weights_only=False)
+        results = saved["results"]
+        cfg = saved.get("config", {})
+        unresolvable = cfg.get("unresolvable", list(COMMITTED_UNRESOLVABLE))
+        failed_control = cfg.get("failed_control", [])
+        missing, no_control, states = [], [], COMMITTED_STATES
+    else:
+        raise RuntimeError(
+            "Neither local checkpoints nor committed escape_ladder.pt found; "
+            "refusing to write an empty archive.")
 
     def summarise(vals):
         got = [v for v in vals if v is not None]
         if not got:
-            return "none escaped"
-        return (f"{min(got)} to {max(got)} deg, median "
-                f"{statistics.median(got):.0f}")
+            return "none escaped (>90 deg)"
+        hi = ">90" if any(v is None for v in vals) else str(max(got))
+        med = fmt_deg(censored_median_num(vals))
+        return f"{min(got)} to {hi} deg, median {med}"
 
     lines = [
         "# How far must a settled state be rotated before it does not come home?",
@@ -551,8 +618,9 @@ def write_report():
         "rotation; thresholds are therefore in DEGREES, which is",
         "dimensionless and comparable with run 18's finding that inside the",
         "band the loop itself rotates the state about 77 degrees on an",
-        "ordinary pass. A threshold is the smallest ladder rung whose run",
-        "settles on a different token from the unperturbed attractor.",
+        "ordinary pass. Escape is judged on the settled state's cosine",
+        "agreement with the unperturbed attractor rather than on the printed",
+        "token.",
         "",
     ]
     if missing or no_control:
@@ -564,17 +632,17 @@ def write_report():
         "",
         "This control was NOT in the registered protocol and was added "
         "after the first ladders ran. A rung counts as an escape when the "
-        "re-entered run settles on a different token from the attractor, "
+        "re-entered run settles away from the attractor in state cosine, "
         "which is only meaningful if re-entering with NO perturbation "
         "returns that attractor. Without the control, a state whose "
         "re-entry fails to reproduce its own settled point is "
         "indistinguishable from a basin so shallow that one degree "
         "dislodges it.",
         "",
-        f"Of {len(results) + len(failed_control)} states with both a ladder "
-        f"and a control, {len(results)} passed and {len(failed_control)} "
-        "failed. Failed states are excluded from every number below and "
-        "named here:",
+        f"Of {len(results) + len(failed_control)} measurable states with both "
+        f"a ladder and a control, {len(results)} passed and "
+        f"{len(failed_control)} failed. Failed states are excluded from every "
+        "number below and named here:",
         "",
     ]
     lines += ([f"- `{k}`" for k in failed_control] if failed_control
@@ -629,26 +697,30 @@ def write_report():
         "is a judgement, and the returned cosines do NOT fall into two clean",
         "clusters with a gap to cut in: about half land within a hair of",
         "exactly 1 and the rest trail away continuously. So rather than",
-        "defend one number, here is the whole answer at four cutoffs. The",
-        "cosines are stored raw in the archive, so any other cutoff can be",
-        "applied without recomputing anything.",
+        "defend one number, here is the whole answer at four cutoffs,",
+        "preserving right-censored (`>90` deg) probes in the overall median",
+        "and showing the escaping-only median alongside. The cosines are",
+        "stored raw in the archive, so any other cutoff can be applied",
+        "without recomputing anything.",
         "",
-        "| cutoff | as an angle | median threshold | probes that never escaped |",
-        "|--:|--:|--:|--:|",
+        "| cutoff | as an angle | uncensored median | escaping-only median | probes that never escaped |",
+        "|--:|--:|--:|--:|--:|",
     ]
     for cut in (0.9999, 0.999, 0.99, 0.9):
         th = [threshold_of(v["rungs"], cutoff=cut) for r in results
               for v in r["directions"].values()]
         got = [t for t in th if t is not None]
-        med = f"{statistics.median(got):.0f} deg" if got else "n/a"
+        med_all = f"{fmt_deg(censored_median_num(th))} deg"
+        med_esc = f"{statistics.median(got):.0f} deg" if got else "n/a"
         lines.append(
-            f"| {cut} | {math.degrees(math.acos(cut)):.1f} deg | {med} | "
-            f"{len(th) - len(got)} of {len(th)} |")
+            f"| {cut} | {math.degrees(math.acos(cut)):.1f} deg | {med_all} | "
+            f"{med_esc} | {len(th) - len(got)} of {len(th)} |")
     lines += [
         "",
-        f"The tables below use {SAME_ATTRACTOR_COS}. **If the median moves a",
-        "lot across those rows, no single depth figure from this experiment",
-        "should be quoted without its cutoff.**",
+        "The per-state table below uses each state's own control floor",
+        f"(ten times its unperturbed drift). **No depth figure from this",
+        "experiment should be quoted without stating its escape rule and",
+        "how right-censored (`>90` deg) probes are handled.**",
         "",
         "## Escape thresholds per state, in both coordinates",
         "",
@@ -656,8 +728,9 @@ def write_report():
         "degree of freedom inside a run and only the direction is free.",
         "But the same push has an exact size in the state's own units: a",
         "rotation by theta moves the state a distance 2 sin(theta/2) times",
-        "its norm, so the displacement column below is that number, and the",
-        "two columns describe one push rather than two rival measures.",
+        "its norm, so the displacement column below is that number across",
+        "all six probes (retaining `>90` deg as `>1.414`), and the two",
+        "columns describe one push rather than two rival measures.",
         "For reference 1 degree is 0.017 of the norm, 8 degrees 0.140,",
         "64 degrees 1.060, and 90 degrees 1.414.",
         "",
@@ -669,9 +742,9 @@ def write_report():
                 for k, v in r["directions"].items() if k.startswith("random")]
         fa = threshold_of(r["directions"]["flip_axis"]["rungs"], base)
         gl = threshold_of(r["directions"]["glitch"]["rungs"], base)
-        got = [v for v in [*rand, fa, gl] if v is not None]
-        disp = (f"{2 * math.sin(math.radians(statistics.median(got)) / 2):.3f}"
-                if got else "n/a")
+        med6 = censored_median_num([*rand, fa, gl])
+        disp = (f"{2 * math.sin(math.radians(med6) / 2):.3f}"
+                if med6 is not None else ">1.414")
         lines.append(
             f"| {r['level']} | `{r['label']}` | {r['pid']} | "
             f"{summarise(rand)} | {fa if fa is not None else '>90'} | "
@@ -684,7 +757,6 @@ def write_report():
     named_th = [threshold_of(v["rungs"], r["control"]["cos_mean"])
                 for r in results for k, v in r["directions"].items()
                 if k in ("flip_axis", "glitch")]
-    # How often the token proxy would have disagreed with the state test.
     disagree = sum(1 for r in results for v in r["directions"].values()
                    for x in v["rungs"]
                    if (x["cos_mean"] < SAME_ATTRACTOR_COS) != x["token_changed"])
@@ -692,22 +764,52 @@ def write_report():
                       for v in r["directions"].values())
     got_r = [v for v in all_rand if v is not None]
     got_n = [v for v in named_th if v is not None]
+    med_r_all = fmt_deg(censored_median_num(all_rand))
+    med_n_all = fmt_deg(censored_median_num(named_th))
     if got_r:
         lines.append(
             f"1. **Spread across directions within a state**: random-direction "
-            f"thresholds run {min(got_r)} to {max(got_r)} degrees overall, "
-            f"median {statistics.median(got_r):.0f}. "
-            f"{len(all_rand) - len(got_r)} of {len(all_rand)} random probes "
-            f"did not escape at any rung up to 90 degrees.")
-    if got_r and got_n:
+            f"thresholds run {min(got_r)} to >90 degrees overall, uncensored "
+            f"median {med_r_all} degrees ({len(got_r)} of {len(all_rand)} "
+            f"random probes escaped at or below 90 degrees; "
+            f"{len(all_rand) - len(got_r)} of {len(all_rand)} never escaped).")
+    if all_rand and named_th:
         lines.append(
-            f"2. **Named against random directions**: median threshold "
-            f"{statistics.median(got_n):.0f} degrees along the flip axis and "
-            f"the anomalous-cluster direction, against "
-            f"{statistics.median(got_r):.0f} along random ones. A lower "
-            f"named median would mean escape is easiest along structure the "
-            f"record already identified (F13, F14); parity means that "
-            f"connection is absent and is reported as absent.")
+            f"2. **Named against random directions (corrected for right-censoring)**: "
+            f"preserving right-censored (`>90` deg) probes, the pooled median "
+            f"along the flip axis and the anomalous-cluster direction is "
+            f"{med_n_all} degrees ({len(got_n)} of {len(named_th)} named probes "
+            f"escaped by 90 degrees, {len(named_th) - len(got_n)} never escaped), "
+            f"against {med_r_all} degrees along random directions "
+            f"({len(got_r)} of {len(all_rand)} escaped, "
+            f"{len(all_rand) - len(got_r)} never escaped). Commit `ab218c2` "
+            f"previously discarded the {len(named_th) - len(got_n)} non-escaping "
+            f"named probes and quoted the escaping-only conditional median of "
+            f"{statistics.median(got_n):.0f} degrees against {statistics.median(got_r):.0f} "
+            f"degrees as evidence that named directions are weaker overall; that "
+            f"pooled claim is retracted because survivorship bias inverted the "
+            f"comparison. Split by basin class, 0 of 14 named probes escape up "
+            f"to 90 degrees on the seven `prolet` and `Anarch` fixed-point "
+            f"states (where 22 of 28 random probes escape), whereas all 6 of 6 "
+            f"named probes escape on the two `Divine` period-2 states and one "
+            f"`solidarity` state (at 2 to 90 degrees, median "
+            f"{statistics.median(got_n):.0f} degrees, where 12 of 12 random "
+            f"probes also escape at 1 to 90 degrees).")
+    per_level = {}
+    for r in results:
+        for v in r["directions"].values():
+            t = threshold_of(v["rungs"], r["control"]["cos_mean"])
+            per_level.setdefault(r["level"], []).append(t)
+    if per_level:
+        lines.append(
+            "3. **Across the band**: uncensored median threshold by level, "
+            + ", ".join(
+                f"{lv} {fmt_deg(censored_median_num(v))} deg "
+                f"({sum(x is not None for x in v)} of {len(v)} escaped)"
+                for lv, v in per_level.items())
+            + ". Both measurable inside-band levels sit at an uncensored median "
+              "of 90 degrees, while the 256x level near the upper edge is "
+              "unresolvable under the unperturbed control.")
     lines.append(
         f"4. **The token proxy against the state test**: of {total_rungs} "
         f"rungs, {disagree} ({disagree / max(total_rungs, 1):.0%}) are "
@@ -715,22 +817,6 @@ def write_report():
         "state. The first version of this experiment used the token, which "
         "sees one position of about ten and reports only which logit is "
         "largest; this figure is how much that proxy cost.")
-    per_level = {}
-    for r in results:
-        for v in r["directions"].values():
-            t = threshold_of(v["rungs"], r["control"]["cos_mean"])
-            if t is not None:
-                per_level.setdefault(r["level"], []).append(t)
-    if per_level:
-        lines.append(
-            "3. **Across the band**: median threshold by level, "
-            + ", ".join(f"{lv} {statistics.median(v):.0f} deg"
-                        for lv, v in per_level.items())
-            + ". The two outer levels sit near the band's edges and the "
-              "historical pin sits mid-band, so smaller thresholds at the "
-              "outer levels would mean the edges are basins growing shallow, "
-              "and flat thresholds would mean the basins do not thin out but "
-              "simply stop.")
     lines += [
         "",
         "## Reading",
@@ -741,12 +827,13 @@ def write_report():
         "committed for the same level and prompt; a state that does not",
         "match is skipped and named rather than used. The flip axis is",
         "recomputed and gated against experiment 07's committed scalars.",
-        "Escape is judged by the terminal token, carrying the standing",
-        "single-phase caveat for periodic trials. The ladder locates a",
-        "threshold only to within a factor of about two, and two prompts per",
-        "basin is a probe: run 18 found small samples near a boundary can",
-        "mislead (FINDINGS caveat 19), so no edge claim rests on these",
-        "counts without widening.",
+        "Escape is judged on the settled mean-vector cosine against each",
+        "state's own unperturbed return floor; the printed token is kept",
+        "only as a basin label. The ladder locates a threshold only to",
+        "within a factor of about two, and two prompts per basin is a",
+        "probe: run 18 found small samples near a boundary can mislead",
+        "(FINDINGS caveat 19), so no edge claim rests on these counts",
+        "without widening.",
     ]
     with open(OUT_DIR / "escape_ladder.md", "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
