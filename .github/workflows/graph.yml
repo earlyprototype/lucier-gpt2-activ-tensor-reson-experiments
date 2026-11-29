@@ -154,7 +154,9 @@ jobs:
 
   viewer:
     name: viewer smoke test (headless chromium)
-    runs-on: ubuntu-latest
+    # Pinned alongside playwright@1.56.1 below, which supports Ubuntu 24.04
+    # and rejects Ubuntu 26.04 after GitHub rolled ubuntu-latest forward.
+    runs-on: ubuntu-24.04
     steps:
       # persist-credentials: false -- this job never pushes, and it is the job
       # that runs an npm install and a headless browser. Leaving GITHUB_TOKEN in

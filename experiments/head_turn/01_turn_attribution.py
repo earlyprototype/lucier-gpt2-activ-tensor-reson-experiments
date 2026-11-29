@@ -1,11 +1,17 @@
 """Turn attribution: which components do the turning? (issue #119)
 
-Run 18 established that the per-pass change in the state's DIRECTION, not its
-size, governs the lower edge of the five-basin band. This experiment splits
-that per-pass turn into its per-component shares: the model is 144 attention
-heads and 12 feed-forward (MLP) blocks, each of which writes its own vector
-onto the running residual stream every pass, so the total change decomposes
-exactly into per-component terms plus the attention output biases.
+Motivating-premise note (added during branch consolidation): run 18, the
+21-level injection-scale sweep, was initially read as establishing that the
+per-pass change in the state's direction, rather than its size, governs the
+lower edge of the five-basin band. That governance claim was withdrawn on
+2026-08-04 as methodologically unsound (docs/FINDINGS.md caveat 19), leaving
+open which quantity governs either edge while preserving the descriptive
+angular profile. What this script measures is unaffected by that withdrawal:
+it splits each pass's directional turn into exact signed shares across the
+model's 144 attention heads, 12 feed-forward blocks, and the attention-bias
+bucket, using the canonical engine's pass_probe hook. Companion two-coordinate
+archive (reporting both directional-turn shares and magnitude-change shares per
+component): experiments/head_turn/02_two_coordinate_attribution.py.
 
 The instrument matches run 18's: the mean vector across positions. Per
 scheduled pass, with m_in the injected tensor's mean vector and m_out the
