@@ -406,6 +406,34 @@
       ]
     },
     {
+      "id": "f18-prolet-component-attribution",
+      "label": "F18: Exact fixed-point attribution and loop ablations at prolet: block 11 writes 69.2% of radial gain, while causal stability splits feed-forward direction support from layer 11 head 8 sink avoidance",
+      "type": "finding",
+      "status": "supported",
+      "description": "Exact float64 decomposition of the rescaled prolet fixed point (nu = 1392.65) across all 168 components closes radial self-gain (+2.755906) to 4.44e-16: 69.2% is written in block 11, led by L11.MLP (+1.160), L0.MLP (+0.263), L11.H0 (+0.213), and L11.H8 (+0.191), with 877 effective neurons across all 36,864 MLP units. Across 3,749 ordinary single-pass library outputs, prolet's 0.4706 top-10 cosine sits at the 77.5th percentile and isotropic vectors score 0/1000 prolet hits (refuting CE3); masking the 10 massive coordinates raises prolet probability to 0.713 (refuting CE6). Loop ablations show L11.H0 is dispensable (refuting CE9), L11.MLP and L0.MLP are required, and L11.H8 (rank 1/144 anti-frequency OV projection under X3) prevents collapse into ' the' (p = 0.024). Shell-indexed at nu = 1392.65 (caveat 19).",
+      "phase": "phase-5",
+      "asserted": "2026-08-06",
+      "retired": null,
+      "doc_ref": "docs/FINDINGS.md#f18-exact-fixed-point-attribution-and-loop-ablations-at-prolet-block-11-writes-692-of-radial-gain-while-causal-stability-splits-feed-forward-direction-support-from-layer-11-head-8-sink-avoidance",
+      "evidence": [
+        "run-19-prolet-attribution"
+      ]
+    },
+    {
+      "id": "f19-row-uniform-jacobian-spectrum",
+      "label": "F19: Exact 767-eigenvalue row-uniform on-shell Jacobian spectrum: prolet and Divine have zero unstable in-manifold modes, non-normality sustains transient growth to pass 25, and static weight-sums fail",
+      "type": "finding",
+      "status": "supported",
+      "description": "Dense float64 eigendecomposition of the exact 768-dimensional row-uniform on-shell Jacobian DS_row (verified against T = 12 full-tensor JVPs to 2.60e-15 and finite differences to 7.68e-10) finds 0 of 767 tangent eigenvalues with modulus >= 1.0 at both distinct prolet fixed points (rho_1 = 0.9524, half-life 14.21 passes at Semantic; 0.9435, 11.91 passes at Lucier) and 0 of 767 Floquet multipliers >= 1.0 around the two-pass Divine cycle (leading modulus 0.9583, per-pass 0.9790), while proving exact count 1 of 767 unstable modes (-1.2071, |cos| = 0.9989 to d_sym) at Divine's midpoint M_sym. Strong non-normality at prolet (||M||_2 = 15.79, Henrici 0.8634) sustains ||M^k||_2 >= 1 until pass 26, and naive static layer-sum approximations fail (11.38x and 0.90x Frobenius error). In-manifold scope; full transverse census open.",
+      "phase": "phase-5",
+      "asserted": "2026-08-06",
+      "retired": null,
+      "doc_ref": "docs/FINDINGS.md#f19-exact-767-eigenvalue-row-uniform-on-shell-jacobian-spectrum-prolet-and-divine-have-zero-unstable-in-manifold-modes-non-normality-sustains-transient-growth-to-pass-25-and-static-weight-sums-fail",
+      "evidence": [
+        "run-19-prolet-attribution"
+      ]
+    },
+    {
       "id": "f2-divine-readout-stable",
       "label": "F2: The Divine basin is readout-stable over a never-settling tensor",
       "type": "finding",
@@ -1363,6 +1391,18 @@
       "doc_ref": "docs/FINDINGS.md#1-run-inventory"
     },
     {
+      "id": "run-19-prolet-attribution",
+      "label": "Run 19: Fixed-point component attribution, loop ablations, and row-uniform Jacobian spectrum",
+      "type": "run",
+      "description": "Fixed-point component attribution, loop ablations, and row-uniform Jacobian spectrum ATR run over 17 states + 100 random shell directions + 3,749 ordinary outputs + 8 loop ablations + 4 dense 767-eigenvalue spectra (float64), on gpt2-small.",
+      "script": "experiments/prolet_attribution/01_prolet_attribution.py",
+      "output_dir": "experiments/prolet_attribution/output/",
+      "n": "17 states + 100 random shell directions + 3,749 ordinary outputs + 8 loop ablations + 4 dense 767-eigenvalue spectra (float64)",
+      "date": "2026-08-06",
+      "phase": "phase-5",
+      "doc_ref": "docs/FINDINGS.md#1-run-inventory"
+    },
+    {
       "id": "run-2-cross-model-sweeps",
       "label": "Run 2: Cross-model sweeps",
       "type": "run",
@@ -1605,7 +1645,7 @@
       "title": "FINDINGS.md: canonical record",
       "type": "doc",
       "path": "docs/FINDINGS.md",
-      "description": "The reporting register: run inventory, principal findings F1-F17, hypothesis dispositions, 16 caveats, what ATR is after the series, and why the series closed with work unexecuted."
+      "description": "The reporting register: run inventory, principal findings F1-F19, hypothesis dispositions, caveats, what ATR is after the series, and why the series closed with work unexecuted."
     },
     {
       "id": "doc-isomorphism",
@@ -1830,6 +1870,13 @@
       "type": "artefact",
       "path": "experiments/gpt2_small/output_permutation/permutation_report.md",
       "description": "10,000 random 14-token sets, seed 1969: 9,994 are also all-positive, so the all-warm matrix is an anisotropy artifact."
+    },
+    {
+      "id": "art-prolet-attribution-report",
+      "title": "Prolet attribution and Jacobian spectrum report",
+      "type": "artefact",
+      "path": "experiments/prolet_attribution/RESULTS.md",
+      "description": "Issue #94 float64 report: exact 24/168-component and 36,864-neuron attribution at prolet, ordinary-output cone percentiles, CE3/CE6/CE7/CE8/CE9 tests, X3 head-versus-pole ranking, 200-pass loop ablations, and exact 767-eigenvalue row-uniform Jacobian spectra."
     },
     {
       "id": "art-prompt-library",
@@ -2178,6 +2225,14 @@
       "description": "F17 tests the suppression reading that F14's head attribution suggested.",
       "weight": 4,
       "asserted": "2026-07-19"
+    },
+    {
+      "from": "f18-prolet-component-attribution",
+      "to": "f17-l11h8-copy-promoter",
+      "type": "builds-on",
+      "description": "F18 applies single-component loop ablation at prolet alongside exact 168-term radial attribution and X3, discovering that L11.H8 prevents both Divine and prolet from collapsing into ' the' while L11.MLP supplies prolet's primary radial gain.",
+      "weight": 6,
+      "asserted": "2026-08-06"
     },
     {
       "from": "f7-confidence-inversion",
@@ -2969,6 +3024,20 @@
       "weight": 2
     },
     {
+      "from": "f18-prolet-component-attribution",
+      "to": "doc-findings",
+      "type": "documented-in",
+      "description": "F18 is a principal finding of the canonical record.",
+      "weight": 2
+    },
+    {
+      "from": "f19-row-uniform-jacobian-spectrum",
+      "to": "doc-findings",
+      "type": "documented-in",
+      "description": "F19 is a principal finding of the canonical record.",
+      "weight": 2
+    },
+    {
       "from": "f2-divine-readout-stable",
       "to": "doc-findings",
       "type": "documented-in",
@@ -3360,6 +3429,22 @@
       "asserted": "2026-07-19"
     },
     {
+      "from": "f18-prolet-component-attribution",
+      "to": "art-prolet-attribution-report",
+      "type": "evidenced-by",
+      "description": "F18 is reported in full in Prolet attribution and Jacobian spectrum report.",
+      "weight": 3,
+      "asserted": "2026-08-06"
+    },
+    {
+      "from": "f19-row-uniform-jacobian-spectrum",
+      "to": "art-prolet-attribution-report",
+      "type": "evidenced-by",
+      "description": "F19 is reported in full in Prolet attribution and Jacobian spectrum report.",
+      "weight": 3,
+      "asserted": "2026-08-06"
+    },
+    {
       "from": "f2-divine-readout-stable",
       "to": "art-gated-report",
       "type": "evidenced-by",
@@ -3624,6 +3709,14 @@
       "asserted": "2026-07-11"
     },
     {
+      "from": "art-prolet-attribution-report",
+      "to": "run-19-prolet-attribution",
+      "type": "produced-by",
+      "description": "Prolet attribution and Jacobian spectrum report is the output record of Run 19: Fixed-point component attribution, loop ablations, and row-uniform Jacobian spectrum.",
+      "weight": 2,
+      "asserted": "2026-08-06"
+    },
+    {
       "from": "art-random-baseline-report",
       "to": "run-3-random-noise-null",
       "type": "produced-by",
@@ -3862,6 +3955,22 @@
       "description": "F17 rests on Run 15: Suppression-head test for L11.H8 (144 heads; loop ablation; 12 sentences).",
       "weight": 4,
       "asserted": "2026-07-19"
+    },
+    {
+      "from": "f18-prolet-component-attribution",
+      "to": "run-19-prolet-attribution",
+      "type": "produced-by",
+      "description": "F18 rests on Run 19: Fixed-point component attribution, loop ablations, and row-uniform Jacobian spectrum (17 states + 100 random shell directions + 3,749 ordinary outputs + 8 loop ablations + 4 dense 767-eigenvalue spectra (float64)).",
+      "weight": 4,
+      "asserted": "2026-08-06"
+    },
+    {
+      "from": "f19-row-uniform-jacobian-spectrum",
+      "to": "run-19-prolet-attribution",
+      "type": "produced-by",
+      "description": "F19 rests on Run 19: Fixed-point component attribution, loop ablations, and row-uniform Jacobian spectrum (17 states + 100 random shell directions + 3,749 ordinary outputs + 8 loop ablations + 4 dense 767-eigenvalue spectra (float64)).",
+      "weight": 4,
+      "asserted": "2026-08-06"
     },
     {
       "from": "f2-divine-readout-stable",
@@ -4206,6 +4315,14 @@
       "description": "The phase-aware re-probe splits the prediction rather than settling it: the reversal holds for phase A, strengthens at the pivot M, and reverses for phase B.",
       "weight": 7,
       "asserted": "2026-07-19"
+    },
+    {
+      "from": "f18-prolet-component-attribution",
+      "to": "f8-prolet-coherent-cluster",
+      "type": "qualifies",
+      "description": "Measured across 3,749 ordinary single-pass library outputs, prolet's 0.4706 top-10 embedding cosine sits at the 77.5th percentile while isotropic vectors sit at the 4.5th, confirming issue #98's cone critique on in-repo prompts.",
+      "weight": 7,
+      "asserted": "2026-08-06"
     },
     {
       "from": "f3-fingerprint-refuted",
@@ -4724,6 +4841,14 @@
       "asserted": "2026-07-31"
     },
     {
+      "from": "run-19-prolet-attribution",
+      "to": "model-gpt2-small",
+      "type": "run-on",
+      "description": "Run 19: Fixed-point component attribution, loop ablations, and row-uniform Jacobian spectrum iterated the ATR loop on GPT-2 Small (124M) (17 states + 100 random shell directions + 3,749 ordinary outputs + 8 loop ablations + 4 dense 767-eigenvalue spectra (float64)).",
+      "weight": 2,
+      "asserted": "2026-08-06"
+    },
+    {
       "from": "run-2-cross-model-sweeps",
       "to": "model-gpt2-medium",
       "type": "run-on",
@@ -5034,6 +5159,30 @@
       "description": "The head attribution is independently confirmed: among all 144 heads L11.H8's OV inverts d_sym most strongly (rank 1, per-unit d-component -61 against the runner-up's -1.2), and ablating it collapses the cycle.",
       "weight": 8,
       "asserted": "2026-07-19"
+    },
+    {
+      "from": "f19-row-uniform-jacobian-spectrum",
+      "to": "f14-flip-eigenvalue-l11h8",
+      "type": "supports",
+      "description": "Across all 767 tangent directions at Divine's symmetric midpoint M_sym, exactly 1 eigenvalue has modulus >= 1.0 (-1.2071 on-shell, |cos| = 0.9989 to d_sym), confirming the single-mode period-doubling picture without truncation.",
+      "weight": 8,
+      "asserted": "2026-08-06"
+    },
+    {
+      "from": "f19-row-uniform-jacobian-spectrum",
+      "to": "f9-divine-period-2",
+      "type": "supports",
+      "description": "All 767 Floquet multipliers of the composed two-pass Divine map lie strictly inside the unit circle (leading modulus 0.9583, phase invariance 6.99e-15), proving local orbital stability in the row-uniform manifold.",
+      "weight": 7,
+      "asserted": "2026-08-06"
+    },
+    {
+      "from": "f19-row-uniform-jacobian-spectrum",
+      "to": "h-pos0",
+      "type": "supports",
+      "description": "The 768 by 768 row-uniform Jacobian at T = 12 matches the single-position T = 1 operator to 2.55e-14 in Frobenius norm once scaled by nu / sqrt(T), verifying single-position reduction on the collapsed manifold.",
+      "weight": 6,
+      "asserted": "2026-08-06"
     },
     {
       "from": "f2-divine-readout-stable",

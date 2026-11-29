@@ -114,3 +114,8 @@ experiments/basin_depth/output_spectrum/checkpoints/
 
 # 2026-08-05: plate build byproducts
 docs/plates/__pycache__/
+
+# 2026-08-06: prolet fixed-point attribution and row-uniform spectrum (#94, run 19).
+!experiments/prolet_attribution/output/part_a_tensors.pt
+!experiments/prolet_attribution/output/spectrum_tensors.pt
+

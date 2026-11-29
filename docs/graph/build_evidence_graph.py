@@ -98,6 +98,7 @@ D_POST_CLOSE = "2026-07-23"    # JOURNEY_MAP.md header; bell_anatomy.md correcti
 D_POS0 = "2026-07-28"          # FINDINGS.md H-pos0 row; GPT2_DEEP_DIVE.md section 2.5
 D_REGEN = "2026-07-25"         # REGENERATION_REPORT.md; spectral_resonance.ipynb execution
 D_RESCORE = "2026-07-31"       # FINDINGS.md H4 row; output_eigen_rescore/report.md; issue #54 ruling
+D_ATTRIBUTION = "2026-08-06"   # FINDINGS.md F18-F19; experiments/prolet_attribution/RESULTS.md; issue #94
 D_SUPERVISORY = "2026-03-20"   # JOURNEY_MAP Phase 4 heading
 D_EXPLORATORY = "2026-03-01"   # month anchor: FINDINGS "Original exploratory work: 2026-03"
 
@@ -284,6 +285,8 @@ FINDING_ID = {
     "F15": "f15-lag2-gate",
     "F16": "f16-jlens-phase-probe",
     "F17": "f17-l11h8-copy-promoter",
+    "F18": "f18-prolet-component-attribution",
+    "F19": "f19-row-uniform-jacobian-spectrum",
 }
 
 # status, asserted date, evidence run ids, and a 1-3 sentence prose summary.
@@ -483,6 +486,36 @@ FINDING_META = {
             "116 positions, far from the decision boundary but small (caveat 16), and it measures "
             "suppression in the token-unembedding sense only; the cycle tests follow the single "
             "audited trajectory (caveat 14)."),
+    ),
+    "F18": dict(
+        status="supported", asserted=D_ATTRIBUTION,
+        evidence=["run-19-prolet-attribution"],
+        description=(
+            "Exact float64 decomposition of the rescaled prolet fixed point (nu = 1392.65) across "
+            "all 168 components closes radial self-gain (+2.755906) to 4.44e-16: 69.2% is written "
+            "in block 11, led by L11.MLP (+1.160), L0.MLP (+0.263), L11.H0 (+0.213), and L11.H8 "
+            "(+0.191), with 877 effective neurons across all 36,864 MLP units. Across 3,749 ordinary "
+            "single-pass library outputs, prolet's 0.4706 top-10 cosine sits at the 77.5th percentile "
+            "and isotropic vectors score 0/1000 prolet hits (refuting CE3); masking the 10 massive "
+            "coordinates raises prolet probability to 0.713 (refuting CE6). Loop ablations show "
+            "L11.H0 is dispensable (refuting CE9), L11.MLP and L0.MLP are required, and L11.H8 "
+            "(rank 1/144 anti-frequency OV projection under X3) prevents collapse into ' the' "
+            "(p = 0.024). Shell-indexed at nu = 1392.65 (caveat 19)."),
+    ),
+    "F19": dict(
+        status="supported", asserted=D_ATTRIBUTION,
+        evidence=["run-19-prolet-attribution"],
+        description=(
+            "Dense float64 eigendecomposition of the exact 768-dimensional row-uniform on-shell "
+            "Jacobian DS_row (verified against T = 12 full-tensor JVPs to 2.60e-15 and finite "
+            "differences to 7.68e-10) finds 0 of 767 tangent eigenvalues with modulus >= 1.0 at "
+            "both distinct prolet fixed points (rho_1 = 0.9524, half-life 14.21 passes at Semantic; "
+            "0.9435, 11.91 passes at Lucier) and 0 of 767 Floquet multipliers >= 1.0 around the "
+            "two-pass Divine cycle (leading modulus 0.9583, per-pass 0.9790), while proving exact "
+            "count 1 of 767 unstable modes (-1.2071, |cos| = 0.9989 to d_sym) at Divine's midpoint "
+            "M_sym. Strong non-normality at prolet (||M||_2 = 15.79, Henrici 0.8634) sustains "
+            "||M^k||_2 >= 1 until pass 26, and naive static layer-sum approximations fail (11.38x "
+            "and 0.90x Frobenius error). In-manifold scope; full transverse census open."),
     ),
 }
 
@@ -1241,6 +1274,7 @@ RUN_ID = {
     "15": "run-15-suppression-test",
     "16": "run-16-eigen-rescore",
     "17": "run-17-matched-nu-noise",
+    "19": "run-19-prolet-attribution",
     "Tensor convergence diagnostic": "run-cos-sim-diagnostic",
     "Readout confidence audit": "run-readout-guardrails",
     "All-warm permutation test": "run-all-warm-permutation",
@@ -1269,6 +1303,7 @@ RUN_SCRIPT = {
     "run-15-suppression-test": "experiments/gpt2_small/11_suppression_test.py",
     "run-16-eigen-rescore": "experiments/gpt2_small/12_eigen_rescore.py",
     "run-17-matched-nu-noise": "experiments/noise_rerun/01_matched_nu_noise_baseline.py",
+    "run-19-prolet-attribution": "experiments/prolet_attribution/01_prolet_attribution.py",
     "run-cos-sim-diagnostic": "experiments/cos_sim_diagnostic.ipynb",
     "run-readout-guardrails": "experiments/readout_guardrails.ipynb",
     "run-all-warm-permutation": "experiments/gpt2_small/02b_permutation_test.py",
@@ -1291,6 +1326,7 @@ RUN_OUTPUT_DIR = {
     "run-15-suppression-test": "experiments/gpt2_small/output_suppression/",
     "run-16-eigen-rescore": "experiments/gpt2_small/output_eigen_rescore/",
     "run-17-matched-nu-noise": "experiments/noise_rerun/output/",
+    "run-19-prolet-attribution": "experiments/prolet_attribution/output/",
     "run-readout-guardrails": "experiments/output/",
     "run-all-warm-permutation": "experiments/gpt2_small/output_permutation/",
 }
@@ -1317,6 +1353,7 @@ RUN_DATE = {
     "run-15-suppression-test": D_ACT_II_5,
     "run-16-eigen-rescore": D_RESCORE,
     "run-17-matched-nu-noise": D_RESCORE,
+    "run-19-prolet-attribution": D_ATTRIBUTION,
     "run-cos-sim-diagnostic": D_SERIES_CLOSE,
     "run-readout-guardrails": D_SERIES_CLOSE,
     "run-all-warm-permutation": D_PERMUTATION,
@@ -1504,8 +1541,8 @@ DOCS = [
      "comparison, the notebook quick-reference and the reference list. Where the README "
      "and FINDINGS.md differ, FINDINGS.md governs."),
     ("doc-findings", "FINDINGS.md: canonical record", "docs/FINDINGS.md",
-     "The reporting register: run inventory, principal findings F1-F17, hypothesis "
-     "dispositions, 16 caveats, what ATR is after the series, and why the series closed "
+     "The reporting register: run inventory, principal findings F1-F19, hypothesis "
+     "dispositions, caveats, what ATR is after the series, and why the series closed "
      "with work unexecuted."),
     ("doc-journey-map", "JOURNEY_MAP.md: the timeline", "docs/JOURNEY_MAP.md",
      "Continuity document: Phases 0-5, the 16 Key Discoveries with their retirements and "
@@ -1649,6 +1686,12 @@ ARTEFACTS = [
     ("art-atr-engine", "atr_engine.py (the loop engine)", "atr_engine.py",
      "The hooks, metrics and gated-run machinery, including run_atr_gated's gate_lag parameter "
      "and the lag_scan helper added by the lag-k re-gate.", "run-13-lagk-regate"),
+    ("art-prolet-attribution-report", "Prolet attribution and Jacobian spectrum report",
+     "experiments/prolet_attribution/RESULTS.md",
+     "Issue #94 float64 report: exact 24/168-component and 36,864-neuron attribution at prolet, "
+     "ordinary-output cone percentiles, CE3/CE6/CE7/CE8/CE9 tests, X3 head-versus-pole ranking, "
+     "200-pass loop ablations, and exact 767-eigenvalue row-uniform Jacobian spectra.",
+     "run-19-prolet-attribution"),
 ]
 
 PRIOR_WORK = [
@@ -1746,6 +1789,7 @@ F1, F2, F3, F4, F5 = (FINDING_ID["F%d" % i] for i in range(1, 6))
 F6, F7, F8, F9, F10 = (FINDING_ID["F%d" % i] for i in range(6, 11))
 F11, F12, F13, F14, F15 = (FINDING_ID["F%d" % i] for i in range(11, 16))
 F16, F17 = FINDING_ID["F16"], FINDING_ID["F17"]
+F18, F19 = FINDING_ID["F18"], FINDING_ID["F19"]
 
 H0, H1, H2, H3, H4 = (HYP_ID["H%d" % i] for i in range(5))
 HFP = HYP_ID["H-fingerprint"]
@@ -1956,6 +2000,29 @@ def curated_relationships():
         rel(F17, F14, "builds-on",
             "F17 tests the suppression reading that F14's head attribution suggested.",
             4, D_ACT_II_5),
+        rel(F18, F17, "builds-on",
+            "F18 applies single-component loop ablation at prolet alongside exact 168-term "
+            "radial attribution and X3, discovering that L11.H8 prevents both Divine and "
+            "prolet from collapsing into ' the' while L11.MLP supplies prolet's primary "
+            "radial gain.", 6, D_ATTRIBUTION),
+        rel(F18, F8, "qualifies",
+            "Measured across 3,749 ordinary single-pass library outputs, prolet's 0.4706 "
+            "top-10 embedding cosine sits at the 77.5th percentile while isotropic vectors "
+            "sit at the 4.5th, confirming issue #98's cone critique on in-repo prompts.",
+            7, D_ATTRIBUTION),
+        rel(F19, F9, "supports",
+            "All 767 Floquet multipliers of the composed two-pass Divine map lie strictly "
+            "inside the unit circle (leading modulus 0.9583, phase invariance 6.99e-15), "
+            "proving local orbital stability in the row-uniform manifold.", 7, D_ATTRIBUTION),
+        rel(F19, F14, "supports",
+            "Across all 767 tangent directions at Divine's symmetric midpoint M_sym, "
+            "exactly 1 eigenvalue has modulus >= 1.0 (-1.2071 on-shell, |cos| = 0.9989 to "
+            "d_sym), confirming the single-mode period-doubling picture without truncation.",
+            8, D_ATTRIBUTION),
+        rel(F19, "h-pos0", "supports",
+            "The 768 by 768 row-uniform Jacobian at T = 12 matches the single-position T = 1 "
+            "operator to 2.55e-14 in Frobenius norm once scaled by nu / sqrt(T), verifying "
+            "single-position reduction on the collapsed manifold.", 6, D_ATTRIBUTION),
         rel(F8, F7, "builds-on",
             "Having found that confidence does not separate the families, the coherence "
             "measure was formalised on the same distributions to find something that does.",
@@ -2574,6 +2641,8 @@ def structural_relationships(claims, runs, run_models, sources):
         "F15": ["art-lagk-report", "art-atr-engine"],
         "F16": ["art-jlens-phase"],
         "F17": ["art-suppression-report"],
+        "F18": ["art-prolet-attribution-report"],
+        "F19": ["art-prolet-attribution-report"],
     }
     for key, arts in finding_artefacts.items():
         fid = FINDING_ID[key]
