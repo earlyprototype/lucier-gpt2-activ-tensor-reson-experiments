@@ -1116,14 +1116,27 @@ head suppresses in contexts not sampled here. Record: `suppression_report.md`.
     rather than decoded token, which disagreed on 65 of 480 rungs, or 14%), it
     is established for the 10 states whose unperturbed return cosine exceeds
     0.999 on a -1 to 1 scale that the basins are deep along random directions
-    (median escape angle 90 degrees, where a 90-degree rotation in 7,680 numbers
-    leaves zero cosine overlap with the starting state, and 6 of 40 random
-    probes never escaped up to 90 degrees) and shallower along two previously
-    identified directions, the period-2 flip axis from finding F14 and the
-    under-trained token cluster direction from finding F13 (combined median 16
-    degrees against 90 degrees for random directions). Near the upper band edge
-    at 256 times natural entry strength, 6 of 6 states return unperturbed below
-    0.999 (down to 0.7619), establishing that consecutive-pass similarity stops
+    (uncensored median escape angle 90 degrees across 40 probes, where a
+    90-degree rotation in 7,680 numbers leaves zero cosine overlap with the
+    starting state, with 34 of 40 random probes escaping by 90 degrees and 6 of
+    40 never escaping). **Retraction on the pooled named-direction median:**
+    commit `ab218c2` (and pull request #146 as merged) discarded the 14 of 20
+    named-direction probes that never escaped up to 90 degrees and reported the
+    escaping-only conditional median of 16 degrees against 90 degrees as
+    evidence that the period-2 flip axis from finding F14 and the under-trained
+    token cluster direction from finding F13 are weaker than random directions
+    overall. That pooled comparison was wrong because omitting right-censored
+    (`>90` degree) probes introduced survivorship bias: preserving all 20 named
+    probes gives an uncensored pooled median above 90 degrees (only 6 of 20
+    escaping by 90 degrees, against 34 of 40 for random probes). What is
+    established instead is a sharp split by basin class: on all seven `prolet`
+    and `Anarch` fixed-point states, 0 of 14 named probes escape up to 90
+    degrees (where 22 of 28 random probes escape), whereas on the two `Divine`
+    period-2 states and one `solidarity` state, all 6 of 6 named probes escape
+    at 2 to 90 degrees (conditional median 16 degrees, where 12 of 12 random
+    probes also escape at 1 to 90 degrees). Near the upper band edge at 256
+    times natural entry strength, 6 of 6 states return unperturbed below 0.999
+    (down to 0.7619), establishing that consecutive-pass similarity stops
     certifying convergence as the rescaled map approaches the identity. A
     successor protocol for the local Jacobian spectrum (the matrix of linearised
     sensitivities around each settled state) is registered before execution in
