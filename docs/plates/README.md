@@ -31,29 +31,51 @@ artefacts and not only a recipe for them.
 No external assets, no CDN, no libraries. The 3D in plate IV is hand-written
 WebGL; plates I to III and V and VI are hand-written canvas.
 
+## Where the plates are published
+
+Publication log (2026-08-27): the claude.ai artifact links this file first
+recorded died with the account that published them, which is the failure mode
+of hosting work under an account rather than under the work. The plates'
+permanent home is now the project site, which the pages workflow
+(`.github/workflows/pages.yml`) rebuilds from main on every push, straight
+from the committed pages in this directory. These links stay available for as
+long as the repository keeps its name and its Pages deployment stays enabled,
+which is the strongest guarantee any hosting gives; the committed pages
+themselves survive anything short of losing the repository:
+
+- Plates I to III: https://earlyprototype.github.io/lucier-gpt2-activ-tensor-reson-experiments/docs/plates/i-iii_room.html
+- Plate IV: https://earlyprototype.github.io/lucier-gpt2-activ-tensor-reson-experiments/docs/plates/iv_bodies.html
+- Plate V: https://earlyprototype.github.io/lucier-gpt2-activ-tensor-reson-experiments/docs/plates/v_specimens.html
+- Plate VI: https://earlyprototype.github.io/lucier-gpt2-activ-tensor-reson-experiments/docs/plates/vi_river.html
+
 ## The plates
 
 ### Plates I to III, *Three Plates from a Room Made of Weights*
-`i-iii_room.html` · https://claude.ai/code/artifact/d3afc583-2737-4add-b111-b69847d33aa4
+`i-iii_room.html` · https://earlyprototype.github.io/lucier-gpt2-activ-tensor-reson-experiments/docs/plates/i-iii_room.html
 
-Every settled state as a point cloud (1,425 runs, 21 injection levels, five
-basins lit and everything else dark); the settling itself as traces across four
-architectures; the sweep as a curve in loudness, growth and turn.
+Every settled state as a point cloud (1,425 runs, 21 loudness settings, five
+basins in colour and everything else grey); the settling itself as traces
+across four architectures; the sweep as a curve in loudness, growth and turn.
+The plates can be turned by dragging and zoomed by scrolling.
 
 Sources: `experiments/nu_sweep/output/checkpoints/`,
 `experiments/sink_geometry/output/trajectories.pt`,
 `experiments/nu_sweep/output/angular_profile.json`.
 
 Projection by principal components, 94.7 per cent of variance retained in
-plate I, printed on the page. Dark renders as oscilloscope phosphor with
-additive accumulation, light as plotter ink on paper.
+plate I, printed on the page. Every plate page renders as plotter ink on a
+white ground for every visitor; the oscilloscope-phosphor dark variant stays
+in the code behind an explicit dark theme switch (2026-08-27, at the
+operator's direction, all plate pages white by default).
 
 ### Plate IV, *Five Sentences Becoming One Shape*
-`iv_bodies.html` · https://claude.ai/code/artifact/435b09eb-680a-4077-92de-de762f7cfa38
+`iv_bodies.html` · https://earlyprototype.github.io/lucier-gpt2-activ-tensor-reson-experiments/docs/plates/iv_bodies.html
 
 Five prompts as deforming bodies over sixty passes, in four models. The surface
-is a fixed linear reading of the state, so two bodies look alike exactly when
-the states do.
+is a fixed linear reading of the state: identical states give identical bodies.
+The reading equalises its 48 components for legibility, so apparent distances
+between bodies are not raw distances, which is why the reported figures come
+from the raw vectors.
 
 Source: `experiments/sink_geometry/output/trajectories.pt`.
 
@@ -67,32 +89,54 @@ different display choices gave two opposite conclusions. The reported figures
 now come from the raw state vectors and never from anything drawn. The page
 says so, and the warning is kept rather than tidied away.
 
-### Plate V, *Cyanotypes of the Attention Heads*
-`v_cyanotypes.html` · https://claude.ai/code/artifact/82bc3229-750a-49a8-90ce-40cd85d0aaa9
+### Plate V, *Single Head ATR*
+`v_specimens.html` · https://earlyprototype.github.io/lucier-gpt2-activ-tensor-reson-experiments/docs/plates/v_specimens.html
 
 All 144 attention heads as specimen outlines built from their own singular
-spectra, after Anna Atkins, *Photographs of British Algae: Cyanotype
-Impressions*, 1843.
+spectra, one square per head, with the four stability classes defined in a
+legend beneath the plate and any specimen enlargeable by clicking it.
 
 Sources: `experiments/_DATA/EXP_009/009c_spectral_data.pt`,
 `experiments/gpt2_small/output_eigen_rescore/results.json`.
 
 The plate found something unplanned: one specimen is visibly unlike the other
-143, and it is layer 11 head 8. Rank one of 144 for the most closed form,
-leading eigenvalue 86.7 which is the largest in the model, classified a
-sign-flipper, and separately known from the attribution run to contribute most
-of the per-pass turn. Three independent measurements on one square.
+143, and it is layer 11 head 8. Rank one of 144 for the most closed form (its
+strongest stretch factor is 11.5 times its second, where the runner-up manages
+3.6), a leading eigenvalue of size 86.7 and negative sign, the largest in the
+model, classified a sign-flipper, and separately known from the attribution
+run to carry 99 per cent of the attention side of the direction reversal that
+drives the studied two-beat cycle. Three independent measurements on one
+square.
 
 Limit: each head was looped in isolation, which is not what a head does inside
 the working model. These are portraits of parts removed from the whole.
 
+**Renamed and corrected (2026-08-27).** This plate first went out under a
+title borrowed from an early photographic printing process, and its page
+credited that process as the working method. The claim did not hold: the
+borrowed process makes its image by physical contact with the specimen, and
+this plate's forms are drawn through a mapping the page itself calls a
+convention, so the borrowed title and its process note were removed rather
+than defended. Later the same day the plate took its present title, *Single
+Head ATR*, at the operator's direction, naming what each square is: one
+head's activation tensor resonance, run alone. Two
+numeric claims were corrected at the same time, against the committed payload:
+the median leading-eigenvalue size across the 144 heads is 1.9, not "near
+one", and the attribution result is 99 per cent of the attention side of the
+studied cycle's direction reversal, not "most of the per-pass turn", which was
+never measured per head. The renaming changed the page's filename, so the
+plate's previous published address no longer resolves; the plate lives at the
+address above.
+
 ### Plate VI, *Six Ways of Dissolving*
-`vi_river.html` · https://claude.ai/code/artifact/d16cf124-bc62-4524-b2cf-f1ed94714be9
+`vi_river.html` · https://earlyprototype.github.io/lucier-gpt2-activ-tensor-reson-experiments/docs/plates/vi_river.html
 
-Every word six runs pass through on the way to settling, as an alluvial flow,
-including a noise control.
+Every archived word six arms of runs pass through, as an alluvial flow,
+including a noise control; one arm never settles at all.
 
-Source: `docs/graph/_data/dissolution.json`.
+Source: `docs/graph/_data/dissolution.json` (the 70 prompts per model whose
+full pathways were archived, of each 125-prompt sweep; 8 runs in the deep arm,
+20 in the noise arm).
 
 The only plate with no projection at all: nodes carry their own pass number, so
 nothing is distorted. GPT-2 Small ends in five words; GPT-2 Medium funnels 52
@@ -130,6 +174,8 @@ the form was wrong, so it is flat.
 
 The palette is gas-discharge lamps, which are physical light sources rather
 than a picked spectrum: sodium amber, mercury cyan, neon, argon, xenon. Plates
-I to IV hold one colour per basin throughout so a basin is recognisable across
-the set. Plate VI cannot, because the six runs do not share a vocabulary, so it
-colours by rank of ending instead and says so.
+I and III hold one colour per basin so a basin is recognisable across the
+pair. Plates II and IV reuse the same five lamps to label the five prompts
+instead, and each page says so in its reading text. Plate VI cannot hold
+either scheme, because the six arms do not share a vocabulary, so it colours
+by rank of ending instead and says so.

@@ -89,9 +89,12 @@ experiments/nu_sweep/output/checkpoints/
 gpt2_local/
 
 # 2026-08-04: head-turn attribution (#119). Same rule as EXP_009 above: the
-# per-trial component shares are the experiment's evidence and must survive
-# the container. Checkpoints stay ignored as the transient resume unit.
+# per-trial component shares and the fresh stage-C gated runs are the
+# experiment's evidence and must survive the container. Checkpoints stay
+# ignored as the transient resume unit.
 !experiments/head_turn/output/turn_attribution.pt
+!experiments/head_turn/output/turn_results.pt
+!experiments/head_turn/output/plain_gated_results.pt
 experiments/head_turn/output/checkpoints/
 
 # 2026-08-04: basin depth (#17). Same rule: the per-state escape ladders are
@@ -105,6 +108,9 @@ experiments/basin_depth/output/checkpoints/
 !experiments/basin_depth/output/spectrum.pt
 !experiments/basin_depth/output/verify.json
 experiments/basin_depth/output/spectrum_checkpoints/
+!experiments/basin_depth/output_spectrum/spectrum.pt
+!experiments/basin_depth/output_spectrum/verify.json
+experiments/basin_depth/output_spectrum/checkpoints/
 
 # 2026-08-05: plate build byproducts
 docs/plates/__pycache__/
