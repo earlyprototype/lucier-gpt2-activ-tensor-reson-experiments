@@ -262,7 +262,7 @@ Serve the repository root and open `docs/graph/viewer.html`, or read
 | [`01_attractor_dominance.ipynb`](experiments/gpt2_small/01_attractor_dominance.ipynb) | 125-prompt landscape (per model dir ×4) | ✅ run |
 | [`gated_resweep.py`](experiments/gpt2_small/gated_resweep.py) | Convergence-gated basin classification | ✅ run |
 | [`03_random_baseline.ipynb`](experiments/gpt2_small/03_random_baseline.ipynb) | Null model — noise instead of prompts | ✅ run |
-| [`04_readout_confidence.py`](experiments/gpt2_small/04_readout_confidence.py) | Full-distribution audit of converged states ([report](experiments/gpt2_small/output_confidence/confidence_report.md)) | ✅ run |
+| [`04_readout_confidence.py`](experiments/gpt2_small/04_readout_confidence.py) | Full-distribution audit of converged states ([report](experiments/gpt2_small/output_confidence/confidence_report.md), [listen to the five traces](experiments/gpt2_small/sonify_resonance.py)) | ✅ run |
 | [`01b_deep_convergence.ipynb`](experiments/pythia_410m/01b_deep_convergence.ipynb) | Pythia-410m to 1000 iterations | ✅ run |
 | [`cos_sim_diagnostic.ipynb`](experiments/cos_sim_diagnostic.ipynb) | Cross-model tensor convergence | ✅ run |
 | [`readout_guardrails.ipynb`](experiments/readout_guardrails.ipynb) | Readout confidence audit (single-prompt demo) | ✅ run |
